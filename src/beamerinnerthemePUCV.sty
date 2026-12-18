@@ -143,13 +143,17 @@
 % la altura de la página de ancho, salvo que el texto necesite más espacio; el
 % ancho \pucv@gridwd lo calcula la plantilla de portada.
 \newlength{\pucv@gridwd}
+\newlength{\pucv@gridlogowd}
 \newcommand*{\pucv@gridcolumn}{%
+  % Las figuras a 0.9·\pucv@gridwd dejan su borde izquierdo 6 mm dentro de la
+  % columna, eliminando la franja del triángulo rojo del PDF sin necesitar clip.
   \node[anchor=north east] at (\paperwidth,\paperheight)
-    {\includegraphics[width=\pucv@gridwd]{beamerthemePUCV-centenario-grid-top}};
+    {\includegraphics[width=0.9\pucv@gridwd]{beamerthemePUCV-centenario-grid-top}};
   \node[anchor=south east] at (\paperwidth,0)
-    {\includegraphics[width=\pucv@gridwd]{beamerthemePUCV-centenario-grid-bottom}};
-  \node at ({\paperwidth-0.5\pucv@gridwd},0.5\paperheight)
-    {\includegraphics[width=0.8\pucv@gridwd]{\pucv@logo}};
+    {\includegraphics[width=0.9\pucv@gridwd]{beamerthemePUCV-centenario-grid-bottom}};
+  % Logo centrado en el eje de las figuras (0.45·gridwd desde la derecha).
+  \node at ({\paperwidth-0.45\pucv@gridwd},0.5\paperheight)
+    {\includegraphics[width=\pucv@gridlogowd]{\pucv@logo}};
 }
 
 % Fondo a sangre de la portada (imagen, velo y logo). Lo activa
@@ -246,25 +250,52 @@
 
 \defbeamertemplate*{title page}{pucv}{%
   \setlength{\pucv@titleavail}{\dimexpr\textheight-\pucv@titletopskip-0.2cm\relax}%
-  \pucv@titlefitsfalse
-  \@for\pucv@layout:=\pucv@titlelayouts\do{%
-    \ifpucv@titlefits\else
-      \expandafter\pucv@trytitlelayout\pucv@layout
+  \ifpucv@gridcover
+    % Modo institucional con grilla: en 16:9 (paperwidth > 1.5·paperheight) la
+    % columna ocupa el 65 % de la altura para aprovechar el ancho disponible; en
+    % 4:3 el 60 %, que ya equilibra bien las figuras con el espacio del título.
+    \ifdim\paperwidth>\dimexpr\paperheight+\paperheight/2\relax
+      \global\pucv@gridwd=0.65\paperheight
+    \else
+      \global\pucv@gridwd=0.6\paperheight
     \fi
-  }%
-  % La imagen comienza donde termina el texto (sobre la parte opaca del velo),
-  % pero nunca antes de la mitad de la diapositiva. El fondo se dibuja al
-  % generar la página, después de esta plantilla; por eso las asignaciones son
-  % globales.
-  \global\pucv@coverx=\dimexpr\beamer@leftmargin+\pucv@titlewd-0.8cm\relax
-  \ifdim\pucv@coverx<0.5\paperwidth
-    \global\pucv@coverx=0.5\paperwidth
-  \fi
-  % Columna de la grilla: lo que deja libre el texto, hasta dos tercios de la
-  % altura de la página.
-  \global\pucv@gridwd=\dimexpr\paperwidth-\beamer@leftmargin-\pucv@titlewd-0.6cm\relax
-  \ifdim\pucv@gridwd>0.6667\paperheight
-    \global\pucv@gridwd=0.6667\paperheight
+    \global\pucv@gridlogowd=0.65\pucv@gridwd
+    \global\pucv@titlewd=\dimexpr\paperwidth-\beamer@leftmargin-\pucv@gridwd-0.6cm\relax
+    \pucv@titlefitsfalse
+    \sbox{\pucv@titlebox}{\pucv@titleblock{\LARGE}{\large}}%
+    \ifdim\dimexpr\ht\pucv@titlebox+\dp\pucv@titlebox\relax<\pucv@titleavail
+      \pucv@titlefitstrue
+    \fi
+    \ifpucv@titlefits\else
+      \sbox{\pucv@titlebox}{\pucv@titleblock{\Large}{\normalsize}}%
+      \ifdim\dimexpr\ht\pucv@titlebox+\dp\pucv@titlebox\relax<\pucv@titleavail
+        \pucv@titlefitstrue
+      \fi
+    \fi
+    \ifpucv@titlefits\else
+      \sbox{\pucv@titlebox}{\pucv@titleblock{\large}{\small}}%
+    \fi
+  \else
+    \pucv@titlefitsfalse
+    \@for\pucv@layout:=\pucv@titlelayouts\do{%
+      \ifpucv@titlefits\else
+        \expandafter\pucv@trytitlelayout\pucv@layout
+      \fi
+    }%
+    % La imagen comienza donde termina el texto (sobre la parte opaca del velo),
+    % pero nunca antes de la mitad de la diapositiva. El fondo se dibuja al
+    % generar la página, después de esta plantilla; por eso las asignaciones son
+    % globales.
+    \global\pucv@coverx=\dimexpr\beamer@leftmargin+\pucv@titlewd-0.8cm\relax
+    \ifdim\pucv@coverx<0.5\paperwidth
+      \global\pucv@coverx=0.5\paperwidth
+    \fi
+    % Columna de la grilla: lo que deja libre el texto, hasta dos tercios de la
+    % altura de la página.
+    \global\pucv@gridwd=\dimexpr\paperwidth-\beamer@leftmargin-\pucv@titlewd-0.6cm\relax
+    \ifdim\pucv@gridwd>0.6667\paperheight
+      \global\pucv@gridwd=0.6667\paperheight
+    \fi
   \fi
   \vspace*{\pucv@titletopskip}%
   \vskip0pt plus 1fill
